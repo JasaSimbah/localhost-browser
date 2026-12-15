@@ -1,329 +1,45 @@
 
-package com.example.localapp;
+<?xml version="1.0" encoding="utf-8"?>
 
-import android.app.Activity;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.Manifest;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.PermissionRequest;
-import android.view.View;
-import android.view.Gravity;
-import android.graphics.Color;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.LinearLayout;
-import android.widget.Toast;
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-import java.net.HttpURLConnection;
-import java.net.URL;
+    <!-- Internet -->
+    <uses-permission
+        android:name="android.permission.INTERNET" />
 
-public class MainActivity extends Activity {
+    <!-- Camera for QR Scanner -->
+    <uses-permission
+        android:name="android.permission.CAMERA" />
 
-    private static final String SERVER_URL =
-        "http://127.0.0.1:8080";
+    <!-- Camera hardware -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
-    private static final String AWEB_PACKAGE =
-        "com.sylkat.apache";
+    <!-- Detect AWebServer -->
+    <queries>
+        <package android:name="com.sylkat.apache" />
+    </queries>
 
-    private static final int CAMERA_PERMISSION = 100;
+    <application
+        android:allowBackup="false"
+        android:label="Localhost Browser"
+        android:usesCleartextTraffic="true"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-    private WebView webView;
-    private LinearLayout mainLayout;
-    private TextView statusText;
-    private PermissionRequest pendingRequest;
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
 
-    private Handler handler = new Handler(Looper.getMainLooper());
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
 
-    private boolean checking = false;
-    private boolean pageLoaded = false;
+        </activity>
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    </application>
 
-        showLoading();
-        checkServer();
-    }
-
-    private void showLoading() {
-        TextView text = new TextView(this);
-        text.setText("Memeriksa AWebServer...");
-        text.setTextSize(18);
-        text.setGravity(Gravity.CENTER);
-
-        setContentView(text);
-    }
-
-    private void checkServer() {
-
-        if (checking) return;
-
-        checking = true;
-
-        new Thread(() -> {
-
-            boolean active = false;
-
-            try {
-                URL url = new URL(SERVER_URL);
-
-                HttpURLConnection connection =
-                    (HttpURLConnection) url.openConnection();
-
-                connection.setConnectTimeout(2000);
-                connection.setReadTimeout(2000);
-                connection.setRequestMethod("GET");
-
-                int response = connection.getResponseCode();
-
-                active = response >= 200 && response < 500;
-
-                connection.disconnect();
-
-            } catch (Exception e) {
-                active = false;
-            }
-
-            final boolean result = active;
-
-            runOnUiThread(() -> {
-
-                checking = false;
-
-                if (result) {
-                    showWebsite();
-                } else {
-                    showServerOff();
-                }
-            });
-
-        }).start();
-    }
-
-    private void showServerOff() {
-
-        mainLayout = new LinearLayout(this);
-        mainLayout.setOrientation(LinearLayout.VERTICAL);
-        mainLayout.setGravity(Gravity.CENTER);
-        mainLayout.setPadding(35, 35, 35, 35);
-        mainLayout.setBackgroundColor(Color.WHITE);
-
-        TextView title = new TextView(this);
-        title.setText("AWEBServer tidak aktif");
-        title.setTextSize(23);
-        title.setTextColor(Color.BLACK);
-        title.setGravity(Gravity.CENTER);
-
-        TextView info = new TextView(this);
-        info.setText(
-            "Server localhost:8080 belum berjalan.\n\n" +
-            "Silakan buka AWebServer terlebih dahulu."
-        );
-        info.setTextSize(15);
-        info.setTextColor(Color.DKGRAY);
-        info.setGravity(Gravity.CENTER);
-        info.setPadding(0, 25, 0, 25);
-
-        Button openButton = new Button(this);
-        openButton.setText("BUKA AWEBSERVER");
-
-        openButton.setOnClickListener(v -> openAWebServer());
-
-        Button retryButton = new Button(this);
-        retryButton.setText("CEK KONEKSI LAGI");
-
-        retryButton.setOnClickListener(v -> checkServer());
-
-        mainLayout.addView(title);
-        mainLayout.addView(info);
-        mainLayout.addView(openButton);
-        mainLayout.addView(retryButton);
-
-        setContentView(mainLayout);
-    }
-
-    private void openAWebServer() {
-
-        try {
-
-            Intent intent = getPackageManager()
-                .getLaunchIntentForPackage(AWEB_PACKAGE);
-
-            if (intent != null) {
-
-                startActivity(intent);
-
-                Toast.makeText(
-                    this,
-                    "AWebServer dibuka",
-                    Toast.LENGTH_SHORT
-                ).show();
-
-            } else {
-
-                Toast.makeText(
-                    this,
-                    "AWebServer tidak ditemukan",
-                    Toast.LENGTH_LONG
-                ).show();
-            }
-
-        } catch (Exception e) {
-
-            Toast.makeText(
-                this,
-                "Gagal membuka AWebServer",
-                Toast.LENGTH_LONG
-            ).show();
-        }
-    }
-
-    private void showWebsite() {
-
-        if (webView != null) return;
-
-        webView = new WebView(this);
-
-        WebSettings settings = webView.getSettings();
-
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-
-        webView.setWebViewClient(new WebViewClient());
-
-        webView.setWebChromeClient(new WebChromeClient() {
-
-            @Override
-            public void onPermissionRequest(
-                PermissionRequest request
-            ) {
-
-                runOnUiThread(() -> {
-
-                    boolean camera = false;
-
-                    for (String resource : request.getResources()) {
-
-                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE
-                            .equals(resource)) {
-
-                            camera = true;
-                        }
-                    }
-
-                    if (!camera) {
-                        request.deny();
-                        return;
-                    }
-
-                    if (checkSelfPermission(
-                        Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED) {
-
-                        request.grant(request.getResources());
-
-                    } else {
-
-                        pendingRequest = request;
-
-                        requestPermissions(
-                            new String[]{
-                                Manifest.permission.CAMERA
-                            },
-                            CAMERA_PERMISSION
-                        );
-                    }
-                });
-            }
-        });
-
-        setContentView(webView);
-
-        webView.loadUrl(SERVER_URL);
-        pageLoaded = true;
-    }
-
-    @Override
-    public void onRequestPermissionsResult(
-        int requestCode,
-        String[] permissions,
-        int[] grantResults
-    ) {
-
-        super.onRequestPermissionsResult(
-            requestCode, permissions, grantResults
-        );
-
-        if (requestCode == CAMERA_PERMISSION &&
-            pendingRequest != null) {
-
-            if (grantResults.length > 0 &&
-                grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-
-                pendingRequest.grant(pendingRequest.getResources());
-
-            } else {
-
-                pendingRequest.deny();
-
-                Toast.makeText(
-                    this,
-                    "Izin kamera ditolak",
-                    Toast.LENGTH_SHORT
-                ).show();
-            }
-
-            pendingRequest = null;
-        }
-    }
-
-    @Override
-    protected void onResume() {
-
-        super.onResume();
-
-        if (pageLoaded) {
-            handler.postDelayed(() -> {
-                if (webView != null) {
-                    webView.reload();
-                } else {
-                    checkServer();
-                }
-            }, 700);
-        } else {
-            handler.postDelayed(this::checkServer, 500);
-        }
-    }
-
-    @Override
-    public void onBackPressed() {
-
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-
-        handler.removeCallbacksAndMessages(null);
-
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
-
-        super.onDestroy();
-    }
-}
+</manifest>
