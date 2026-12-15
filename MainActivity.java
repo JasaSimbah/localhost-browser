@@ -1,36 +1,33 @@
 
-package com.example.localapp;
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-import android.app.Activity;
-import android.os.Bundle;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.webkit.WebSettings;
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
 
-public class MainActivity extends Activity {
-    private WebView webView;
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false"/>
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    <queries>
+        <package android:name="com.sylkat.apache"/>
+    </queries>
 
-        webView = new WebView(this);
-        setContentView(webView);
+    <application
+        android:label="Localhost Browser"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
 
-        webView.setWebViewClient(new WebViewClient());
-        webView.loadUrl("http://127.0.0.1:8080");
-    }
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
 
-    @Override
-    public void onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
-    }
-}
+        </activity>
+
+    </application>
+
+</manifest>
